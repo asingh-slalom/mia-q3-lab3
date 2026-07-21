@@ -3,9 +3,9 @@ import { Box, ButtonBase } from '@mui/material';
 
 export const PRIORITIES = ['P1', 'P2', 'P3'];
 
-// Colors from the priority field UI sketch
-const COLOR_SELECTED = '#07F2E6';
-const COLOR_UNSELECTED = '#7A7A7A';
+// Colors from the priority field UI sketch, defined in index.css
+const COLOR_SELECTED = 'var(--priority-selected-color)';
+const COLOR_UNSELECTED = 'var(--priority-unselected-color)';
 
 /**
  * Renders P1/P2/P3 controls that behave like a radio group: only one
