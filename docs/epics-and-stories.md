@@ -6,25 +6,117 @@ Based on the requirements in `docs/prd-todo.md` and structured according to `doc
 
 - Epic: Task Details
   - Story: Require a title for every task
+    - Acceptance Criteria:
+      - A task cannot be created without a non-empty title.
+      - Existing title validation continues to apply when due date and priority are omitted.
+    - Technical Requirements:
+      - Retain required-title validation in `TaskForm` before invoking `onSave`.
+      - Add React Testing Library coverage for empty and whitespace-only titles.
   - Story: Add an optional due date to tasks
+    - Acceptance Criteria:
+      - A user can create a task without a due date.
+      - A provided due date is stored and displayed in `YYYY-MM-DD` format.
+    - Technical Requirements:
+      - Keep the date input optional and represent its value as an ISO date string.
+      - Include the normalized due date in the frontend task model and local serialization.
   - Story: Ignore invalid due dates
+    - Acceptance Criteria:
+      - An invalid due-date value does not prevent task creation.
+      - A task with an invalid due date behaves as a task with no due date.
+    - Technical Requirements:
+      - Validate due dates with a shared frontend helper before saving or filtering tasks.
+      - Normalize invalid values to an empty or null due date without changing backend APIs.
   - Story: Add priority options to tasks
+    - Acceptance Criteria:
+      - A user can select `P1`, `P2`, or `P3` for a task.
+      - No priority value outside `P1`, `P2`, and `P3` is accepted.
+    - Technical Requirements:
+      - Add a Material UI selection control to `TaskForm` with the three allowed values.
+      - Add `priority` to the frontend task model and validate it before saving.
   - Story: Default new tasks to P3 priority
+    - Acceptance Criteria:
+      - A new task with no selected priority receives priority `P3`.
+      - The default priority is visible when the task is displayed.
+    - Technical Requirements:
+      - Initialize new-task form state and missing stored priority values to `P3`.
+      - Preserve a task's current priority when loading it for editing.
 - Epic: Priority Display
   - Story: Display color-coded priority badges
+    - Acceptance Criteria:
+      - `P1` tasks display a red badge.
+      - `P2` tasks display an orange badge.
+      - `P3` tasks display a gray badge.
+    - Technical Requirements:
+      - Render priority with a Material UI `Chip` in each `TaskList` item.
+      - Define a priority-to-color mapping shared by all priority badges.
 - Epic: Task Filters
   - Story: Show all tasks with the All filter
+    - Acceptance Criteria:
+      - The All filter displays both complete and incomplete tasks.
+      - Selecting All after another filter restores the full task list.
+    - Technical Requirements:
+      - Add an All option to a filter control owned by `TaskList`.
+      - Derive the visible list from task data without mutating the source list.
   - Story: Show incomplete tasks due today with the Today filter
+    - Acceptance Criteria:
+      - The Today filter displays incomplete tasks due on the current local date.
+      - Complete tasks and tasks due on other dates are excluded.
+    - Technical Requirements:
+      - Compare normalized ISO date strings against the current local date.
+      - Apply completion and due-date predicates together in the frontend filter logic.
   - Story: Show incomplete past-due tasks with the Overdue filter
+    - Acceptance Criteria:
+      - The Overdue filter displays incomplete tasks dated before the current local date.
+      - Complete tasks, undated tasks, and tasks due today or later are excluded.
+    - Technical Requirements:
+      - Reuse the normalized date helper to avoid timezone-dependent comparisons.
+      - Apply overdue and completion predicates together in the frontend filter logic.
 - Epic: Local Task Storage
   - Story: Keep task data in local application storage
+    - Acceptance Criteria:
+      - Due date, priority, title, and completion data remain available after a page reload.
+      - The feature requires no backend or external storage changes.
+    - Technical Requirements:
+      - Persist the enhanced frontend task model with the application's local storage mechanism.
+      - Hydrate missing priority values as `P3` and invalid due dates as empty when loading data.
+      - Leave the existing backend routes and data model unchanged.
 
 ## Post-MVP Requirements
 
 - Epic: Overdue Task Visibility
   - Story: Highlight overdue tasks in red
+    - Acceptance Criteria:
+      - Incomplete tasks with a due date before today are visually highlighted in red.
+      - Complete, undated, current, and future tasks do not receive the overdue highlight.
+    - Technical Requirements:
+      - Reuse the overdue predicate from filtering to select the `TaskList` row style.
+      - Apply a red visual treatment through Material UI `sx` styles.
 - Epic: Task Sorting
   - Story: Sort overdue tasks first
+    - Acceptance Criteria:
+      - All overdue tasks appear before tasks that are not overdue.
+      - Sorting does not change task completion or field values.
+    - Technical Requirements:
+      - Begin a frontend comparator with the shared overdue predicate.
+      - Sort a copied task array so source task state is not mutated.
   - Story: Sort tasks by priority
+    - Acceptance Criteria:
+      - Within the same overdue grouping, tasks are ordered `P1`, `P2`, then `P3`.
+      - Missing priority values are treated as `P3`.
+    - Technical Requirements:
+      - Add a numeric rank mapping for `P1`, `P2`, and `P3` to the task comparator.
+      - Apply priority comparison after overdue status comparison.
   - Story: Sort tasks by ascending due date
+    - Acceptance Criteria:
+      - Within the same overdue and priority grouping, earlier due dates appear first.
+      - Date ordering uses calendar dates without timezone shifts.
+    - Technical Requirements:
+      - Compare validated ISO date strings after overdue status and priority.
+      - Reuse the frontend date normalization helper for consistent ordering.
   - Story: Place tasks without due dates last
+    - Acceptance Criteria:
+      - Within otherwise equivalent groups, dated tasks appear before undated tasks.
+      - Tasks with invalid dates are treated as undated tasks.
+    - Technical Requirements:
+      - Add an explicit undated fallback to the final comparator stage.
+      - Add unit tests covering the complete overdue, priority, due-date, and undated precedence.
