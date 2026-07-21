@@ -12,8 +12,8 @@ const server = setupServer(
     return res(
       ctx.status(200),
       ctx.json([
-        { id: 1, title: 'Test Task 1', description: 'Desc 1', due_date: '2025-09-30', completed: 0 },
-        { id: 2, title: 'Test Task 2', description: 'Desc 2', due_date: '2025-10-01', completed: 1 },
+        { id: 1, title: 'Test Task 1', description: 'Desc 1', due_date: '2025-09-30', completed: 0, priority: 'P3' },
+        { id: 2, title: 'Test Task 2', description: 'Desc 2', due_date: '2025-10-01', completed: 1, priority: 'P1' },
       ])
     );
   }),
@@ -35,6 +35,7 @@ const server = setupServer(
         description: req.body.description || '',
         due_date: req.body.due_date || null,
         completed: 0,
+        priority: req.body.priority || 'P3',
       })
     );
   }),
@@ -51,7 +52,11 @@ const server = setupServer(
   rest.patch('/api/tasks/:id', (req, res, ctx) => {
     return res(
       ctx.status(200),
-      ctx.json({ id: Number(req.params.id), completed: req.body.completed ? 1 : 0 })
+      ctx.json({
+        id: Number(req.params.id),
+        completed: req.body.completed ? 1 : 0,
+        priority: req.body.priority,
+      })
     );
   }),
 
@@ -134,6 +139,74 @@ describe('TODO App', () => {
     });
     await waitFor(() => {
       expect(screen.getByText(/Failed to fetch tasks/)).toBeInTheDocument();
+    });
+  });
+
+  test('defaults the priority selector to P3 for a new task', async () => {
+    await act(async () => {
+      render(<App />);
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Test Task 1')).toBeInTheDocument();
+    });
+    const defaultPriorityButton = screen.getAllByTestId('priority-P3')[0];
+    expect(defaultPriorityButton).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('creates a task with the selected priority', async () => {
+    let capturedBody;
+    server.use(
+      rest.post('/api/tasks', async (req, res, ctx) => {
+        capturedBody = req.body;
+        return res(
+          ctx.status(201),
+          ctx.json({
+            id: 3,
+            title: req.body.title,
+            description: req.body.description || '',
+            due_date: req.body.due_date || null,
+            completed: 0,
+            priority: req.body.priority || 'P3',
+          })
+        );
+      })
+    );
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<App />);
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Test Task 1')).toBeInTheDocument();
+    });
+    await user.type(screen.getByTestId('title-input'), 'Priority Test Task');
+    // The form's priority selector is the first one on the page
+    await user.click(screen.getAllByTestId('priority-P1')[0]);
+    await user.click(screen.getByTestId('submit-task'));
+    await waitFor(() => {
+      expect(capturedBody.priority).toBe('P1');
+    });
+  });
+
+  test('updates a task priority from the list like a radio group', async () => {
+    let capturedBody;
+    server.use(
+      rest.patch('/api/tasks/:id', async (req, res, ctx) => {
+        capturedBody = req.body;
+        return res(ctx.status(200), ctx.json({ id: Number(req.params.id), priority: req.body.priority }));
+      })
+    );
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<App />);
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Test Task 1')).toBeInTheDocument();
+    });
+    // Task 1 defaults to P3; the list row's priority buttons come after the form's
+    const p2Buttons = screen.getAllByTestId('priority-P2');
+    await user.click(p2Buttons[1]);
+    await waitFor(() => {
+      expect(capturedBody.priority).toBe('P2');
     });
   });
 

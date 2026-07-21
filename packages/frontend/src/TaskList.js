@@ -5,6 +5,7 @@ import {
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import EventIcon from '@mui/icons-material/Event';
+import PrioritySelector from './PrioritySelector';
 
 function TaskList({ onEdit }) {
   const [tasks, setTasks] = useState([]);
@@ -61,6 +62,20 @@ function TaskList({ onEdit }) {
       fetchTasks();
     } catch (err) {
       setError('Failed to delete task');
+    }
+  };
+
+  const handlePriorityChange = async (task, priority) => {
+    if (task.priority === priority) return;
+    try {
+      await fetch(`/api/tasks/${task.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ priority })
+      });
+      fetchTasks();
+    } catch (err) {
+      setError('Failed to update priority');
     }
   };
 
@@ -127,7 +142,6 @@ function TaskList({ onEdit }) {
           <ListItem 
             key={task.id} 
             sx={{ 
-              pr: 18,
               py: 1,
               mb: 1,
               borderRadius: 2,
@@ -163,6 +177,8 @@ function TaskList({ onEdit }) {
               }}
             />
             <ListItemText
+              sx={{ minWidth: 0 }}
+              secondaryTypographyProps={{ component: 'div' }}
               primary={
                 <Typography 
                   variant="body2"
@@ -177,60 +193,57 @@ function TaskList({ onEdit }) {
                 </Typography>
               }
               secondary={
-                task.description && (
-                  <Typography 
-                    variant="body2" 
-                    sx={{ 
-                      color: task.completed ? '#bdbdbd' : '#616161',
-                      fontSize: '0.85rem',
-                      mt: 0.25
-                    }}
-                  >
-                    {task.description}
-                  </Typography>
-                )
+                <>
+                  {task.description && (
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        color: task.completed ? '#bdbdbd' : '#616161',
+                        fontSize: '0.85rem',
+                        mt: 0.25
+                      }}
+                    >
+                      {task.description}
+                    </Typography>
+                  )}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.75 }}>
+                    <PrioritySelector
+                      value={task.priority || 'P3'}
+                      onChange={(priority) => handlePriorityChange(task, priority)}
+                    />
+                    {task.due_date && (
+                      <Chip
+                        icon={<EventIcon sx={{ fontSize: 14 }} />}
+                        label={formatDueDate(task.due_date)}
+                        size="small"
+                        sx={{
+                          height: 20,
+                          fontSize: '0.7rem',
+                          fontWeight: 500,
+                          background: 'linear-gradient(135deg, #ff9800 0%, #ff6f00 100%)',
+                          color: 'white',
+                          '& .MuiChip-icon': {
+                            color: 'white'
+                          }
+                        }}
+                      />
+                    )}
+                  </Box>
+                </>
               }
             />
             <Box 
               sx={{ 
-                position: 'absolute', 
-                right: 8,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 1
+                flexShrink: 0,
+                display: 'flex', 
+                gap: 0.5,
+                opacity: 0.7,
+                transition: 'opacity 0.2s',
+                '&:hover': {
+                  opacity: 1
+                }
               }}
             >
-              {task.due_date && (
-                <Chip
-                  icon={<EventIcon sx={{ fontSize: 14 }} />}
-                  label={formatDueDate(task.due_date)}
-                  size="small"
-                  sx={{
-                    height: 20,
-                    fontSize: '0.7rem',
-                    fontWeight: 500,
-                    background: 'linear-gradient(135deg, #ff9800 0%, #ff6f00 100%)',
-                    color: 'white',
-                    '& .MuiChip-icon': {
-                      color: 'white'
-                    }
-                  }}
-                />
-              )}
-              <Box 
-                sx={{ 
-                  display: 'flex', 
-                  gap: 0.5,
-                  opacity: 0.7,
-                  transition: 'opacity 0.2s',
-                  '&:hover': {
-                    opacity: 1
-                  }
-                }}
-              >
                 <IconButton 
                   aria-label="edit" 
                   onClick={() => onEdit(task)}
@@ -257,7 +270,6 @@ function TaskList({ onEdit }) {
                 >
                   <DeleteIcon fontSize="small" />
                 </IconButton>
-              </Box>
             </Box>
           </ListItem>
         ))}

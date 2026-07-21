@@ -18,6 +18,7 @@ describe('Tasks API', () => {
     expect(res.body.description).toBe('A test task');
     expect(res.body.due_date).toBe('2025-09-30');
     expect(res.body.completed).toBe(0);
+    expect(res.body.priority).toBe('P3');
     taskId = res.body.id;
   });
 
@@ -55,5 +56,61 @@ describe('Tasks API', () => {
   it('should delete a task', async () => {
     const res = await request(app).delete(`/api/tasks/${taskId}`);
     expect(res.status).toBe(204);
+  });
+});
+
+describe('Task priority', () => {
+  it('defaults to P3 when no priority is provided', async () => {
+    const res = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'No priority task' });
+    expect(res.status).toBe(201);
+    expect(res.body.priority).toBe('P3');
+  });
+
+  it('accepts an explicit valid priority on create', async () => {
+    const res = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'High priority task', priority: 'P1' });
+    expect(res.status).toBe(201);
+    expect(res.body.priority).toBe('P1');
+  });
+
+  it('rejects an invalid priority on create', async () => {
+    const res = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'Bad priority task', priority: 'P9' });
+    expect(res.status).toBe(400);
+  });
+
+  it('updates priority via PATCH', async () => {
+    const created = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'Patch priority task' });
+    const res = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .send({ priority: 'P2' });
+    expect(res.status).toBe(200);
+    expect(res.body.priority).toBe('P2');
+  });
+
+  it('rejects an invalid priority via PATCH', async () => {
+    const created = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'Patch invalid priority task' });
+    const res = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .send({ priority: 'urgent' });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects an invalid priority on update (PUT)', async () => {
+    const created = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'Put invalid priority task' });
+    const res = await request(app)
+      .put(`/api/tasks/${created.body.id}`)
+      .send({ title: 'Put invalid priority task', priority: 'P4' });
+    expect(res.status).toBe(400);
   });
 });
